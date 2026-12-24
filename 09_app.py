@@ -112,6 +112,14 @@ if snr != "Clean":
     power = np.mean(clean**2) / 10**(snr / 10)
     x = clean + np.random.default_rng(int(seed)).normal(0, np.sqrt(power), len(clean))
 
+# Keep showing the last applied signal until the button is pressed.
+apply = st.sidebar.button("Generate signal", type="primary", width="stretch")
+if apply or "applied" not in st.session_state:
+    st.session_state.applied = (name, snr, x)
+elif st.session_state.applied[:2] != (name, snr) or not np.array_equal(st.session_state.applied[2], x):
+    st.sidebar.info("Press Generate signal to apply your changes.")
+name, snr, x = st.session_state.applied
+
 st.title("⚡ Electrical Disturbance Detection System")
 st.subheader("Multiresolution detection and classification of electrical disturbances")
 st.warning("All results come from SIMULATED signals. They are not real-world validation.")
