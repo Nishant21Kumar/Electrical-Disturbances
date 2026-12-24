@@ -14,7 +14,7 @@ main = importlib.import_module("10_main")
 CLASSES = ["Normal", "Sag", "Swell", "Harmonics", "Transient"]
 
 
-st.set_page_config(page_title="Electrical Disturbance Detection", page_icon="⚡", layout="wide"
+st.set_page_config(page_title="Electrical Disturbance Detection", page_icon="⚡", layout="wide",
                   st.sidebar.divider()
 st.sidebar.markdown("### Project Developers")
 st.sidebar.markdown("""
