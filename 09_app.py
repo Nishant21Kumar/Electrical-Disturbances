@@ -14,13 +14,7 @@ main = importlib.import_module("10_main")
 CLASSES = ["Normal", "Sag", "Swell", "Harmonics", "Transient"]
 
 
-st.set_page_config(page_title="Electrical Disturbance Detection", page_icon="⚡", layout="wide",
-                  st.sidebar.divider()
-st.sidebar.markdown("### Project Developers")
-st.sidebar.markdown("""
-- [Nishant Kumar](https://github.com/Nishant21Kumar)
-- [Avantika Sisodia](https://github.com/Avantika-Sisodia)
-"""))
+st.set_page_config(page_title="Electrical Disturbance Detection", page_icon="⚡", layout="wide")
 
 
 @st.cache_resource(show_spinner="Running your notebook code (first load takes a while)...")
