@@ -122,7 +122,7 @@ name, snr, x = st.session_state.applied
 
 st.title("⚡ Electrical Disturbance Detection System")
 st.subheader("Multiresolution detection and classification of electrical disturbances")
-st.markdown("**Made by Nishant Chauhan and Avantika Sisodia**")
+st.markdown("**Made by Nishant Kumar and Avantika Sisodia**")
 st.warning("All results come from SIMULATED signals. They are not real-world validation.")
 
 detected_box = st.empty()  # filled after the detectors have run
