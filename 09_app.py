@@ -125,6 +125,8 @@ st.subheader("Multiresolution detection and classification of electrical disturb
 st.markdown("**Made by Nishant Chauhan and Avantika Sisodia**")
 st.warning("All results come from SIMULATED signals. They are not real-world validation.")
 
+detected_box = st.empty()  # filled after the detectors have run
+
 tabs = st.tabs(["Signal & FFT", "DWT & SWT", "Detection & Classification",
                 "Features & Download", "Performance"])
 
@@ -151,8 +153,19 @@ with tabs[2]:
                  "Hybrid detector": nb["hybrid_detector_mc"](x)}
     for m in models:
         preds[f"Random Forest ({m})"] = models[m].predict(row[m])[0]
-    st.write(f"Selected class: **{name}**")
-    table(pd.DataFrame({"Method": preds.keys(), "Prediction": preds.values(),
+    final = preds["Random Forest (SWT)"]
+    confidence = models["SWT"].predict_proba(row["SWT"])[0].max()
+    message = (f"Detected signal: **{final}** (Random Forest SWT, {confidence:.0%} of tree vote). "
+               f"Selected signal: **{name}**.")
+    if final == name:
+        detected_box.success(message + " Result: correct.")
+    else:
+        detected_box.error(message + " Result: does not match.")
+    for col, (method, result) in zip(st.columns(len(preds)), preds.items()):
+        col.caption(method)
+        col.subheader(result)
+    st.write(f"Selected signal: **{name}**")
+    table(pd.DataFrame({"Method": preds.keys(), "Detected signal": preds.values(),
                         "Matches selected class": ["Yes" if p == name else "No" for p in preds.values()]}))
     st.caption("The RMS detector can only output Normal, Sag or Swell.")
     st.subheader("Random Forest class probabilities")
