@@ -91,8 +91,11 @@ with st.sidebar:
     clean = signals[name].copy()
     if source == "Custom signal" and name != "Normal":
         start, end = st.slider("Disturbance interval (s)", 0.0, 0.1,
-                               (0.05, 0.051) if name == "Transient" else (0.04, 0.06), 0.001, format="%.3f")
+                               {"Transient": (0.05, 0.051), "Harmonics": (0.0, 0.1)}.get(name, (0.04, 0.06)), 0.001, format="%.3f")
         region = (t >= start) & (t < end)
+        if name == "Harmonics" and (start > 0 or end < 0.1):
+            st.info("The models were trained with harmonics over the whole signal (0 to 0.1 s), "
+                    "so a shorter interval may be detected wrongly.")
         normal = signals["Normal"]
         clean = normal.copy()
         if name == "Sag":
@@ -122,7 +125,7 @@ name, snr, x = st.session_state.applied
 
 st.title("⚡ Electrical Disturbance Detection System")
 st.subheader("Multiresolution detection and classification of electrical disturbances")
-st.markdown("**Made by Nishant Kumar and Avantika Sisodia**")
+st.markdown("**Made by Nishant Chauhan and Avantika Sisodia**")
 st.warning("All results come from SIMULATED signals. They are not real-world validation.")
 
 detected_box = st.empty()  # filled after the detectors have run
