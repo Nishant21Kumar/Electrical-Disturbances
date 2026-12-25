@@ -84,6 +84,37 @@ def features_of(x, method):
     return pd.DataFrame([values], columns=feature_columns)
 
 
+@st.cache_resource(show_spinner="Adding short harmonic examples...")
+def live_detection_models():
+    """Notebook training rows plus harmonics of varied start, length and strength.
+    Used only for live detection. The Performance tab still shows the notebook's models."""
+    rng = np.random.default_rng(7)
+    extra = {m: [] for m in models}
+    for i in range(600):
+        length = rng.uniform(0.01, 0.06)
+        start = rng.uniform(0, 0.1 - length)
+        region = (t >= start) & (t < start + length)
+        clean = signals["Normal"].copy()
+        clean[region] += rng.uniform(0.3, 0.8) * np.sin(2 * np.pi * 150 * t[region])
+        level = [None, 30, 20, 10, 5, 0][i % 6]
+        if level is not None:
+            clean = clean + rng.normal(0, np.sqrt(np.mean(clean**2) / 10**(level / 10)), len(t))
+        for m in models:
+            extra[m].append(features_of(clean, m))
+    # The notebook rows are all noisy, so also show the models each clean signal.
+    clean_rows = {m: [features_of(sig, m) for sig in signals.values()] * 30 for m in models}
+    clean_labels = list(signals) * 30
+    live = {}
+    for m in models:
+        train = data[m].drop(data[m].index[nb["test_idx"]])
+        X = pd.concat([train[feature_columns], *extra[m], *clean_rows[m]], ignore_index=True)
+        y = list(train["Class"]) + ["Harmonics"] * len(extra[m]) + clean_labels
+        live[m] = type(models[m])(**models[m].get_params()).fit(X, y)
+    return live
+
+
+live_models = live_detection_models()
+
 with st.sidebar:
     st.header("Signal configuration")
     name = st.selectbox("Electrical signal", list(signals))
@@ -93,9 +124,6 @@ with st.sidebar:
         start, end = st.slider("Disturbance interval (s)", 0.0, 0.1,
                                {"Transient": (0.05, 0.051), "Harmonics": (0.0, 0.1)}.get(name, (0.04, 0.06)), 0.001, format="%.3f")
         region = (t >= start) & (t < end)
-        if name == "Harmonics" and (start > 0 or end < 0.1):
-            st.info("The models were trained with harmonics over the whole signal (0 to 0.1 s), "
-                    "so a shorter interval may be detected wrongly.")
         normal = signals["Normal"]
         clean = normal.copy()
         if name == "Sag":
@@ -155,9 +183,9 @@ with tabs[2]:
                  "Wavelet detector": nb["improved_wavelet_detector"](x),
                  "Hybrid detector": nb["hybrid_detector_mc"](x)}
     for m in models:
-        preds[f"Random Forest ({m})"] = models[m].predict(row[m])[0]
+        preds[f"Random Forest ({m})"] = live_models[m].predict(row[m])[0]
     final = preds["Random Forest (SWT)"]
-    confidence = models["SWT"].predict_proba(row["SWT"])[0].max()
+    confidence = live_models["SWT"].predict_proba(row["SWT"])[0].max()
     message = (f"Detected signal: **{final}** (Random Forest SWT, {confidence:.0%} of tree vote). "
                f"Selected signal: **{name}**.")
     if final == name:
@@ -170,9 +198,10 @@ with tabs[2]:
     st.write(f"Selected signal: **{name}**")
     table(pd.DataFrame({"Method": preds.keys(), "Detected signal": preds.values(),
                         "Matches selected class": ["Yes" if p == name else "No" for p in preds.values()]}))
-    st.caption("The RMS detector can only output Normal, Sag or Swell.")
+    st.caption("The RMS detector can only output Normal, Sag or Swell. The Random Forests used here "
+               "were also trained on short harmonic bursts.")
     st.subheader("Random Forest class probabilities")
-    st.bar_chart(pd.DataFrame({m: models[m].predict_proba(row[m])[0]
+    st.bar_chart(pd.DataFrame({m: live_models[m].predict_proba(row[m])[0]
                                for m in models}, index=models["DWT"].classes_), stack=False)
 
 with tabs[3]:
